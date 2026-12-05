@@ -1,5 +1,7 @@
-#[cfg(feature = "unstable-todo")]
+use std::io::Read as _;
 use std::path::Path;
+
+use bstr::ByteSlice as _;
 
 #[cfg(feature = "unstable-todo")]
 use crate::AnnotatedCommit;
@@ -15,7 +17,6 @@ use crate::Commit;
 use crate::Diff;
 #[cfg(feature = "unstable-todo")]
 use crate::DiffOptions;
-#[cfg(feature = "unstable-todo")]
 use crate::Error;
 #[cfg(feature = "unstable-todo")]
 use crate::Index;
@@ -48,21 +49,39 @@ use crate::Worktree;
 #[cfg(feature = "unstable-todo")]
 use crate::build::CheckoutBuilder;
 
-#[cfg(feature = "unstable-todo")]
 /// An owned git repository, representing all state associated with the
 /// underlying filesystem.
 ///
 /// When a repository goes out of scope it is freed in memory but not deleted
 /// from the filesystem.
+#[derive(Debug)]
 pub struct Repository {
-    _private: (),
+    git_dir: std::path::PathBuf,
+    workdir: Option<std::path::PathBuf>,
 }
 
-#[cfg(feature = "unstable-todo")]
 impl Repository {
-    #[cfg(feature = "unstable-todo")]
     pub fn open<P: AsRef<Path>>(path: P) -> Result<Self, Error> {
-        todo!()
+        Self::open_impl(path.as_ref())
+    }
+
+    fn open_impl(path: &Path) -> Result<Self, Error> {
+        resolve_repository(path).map_err(|err| {
+            let (code, class) = match err.kind() {
+                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory => {
+                    (crate::ErrorCode::NotFound, crate::ErrorClass::Repository)
+                }
+                std::io::ErrorKind::InvalidData | std::io::ErrorKind::InvalidInput => {
+                    (crate::ErrorCode::Invalid, crate::ErrorClass::Repository)
+                }
+                _ => (crate::ErrorCode::GenericError, crate::ErrorClass::Os),
+            };
+            Error::new(
+                code,
+                class,
+                format!("cannot open repository at {}: {err}", path.display()),
+            )
+        })
     }
 
     #[cfg(feature = "unstable-todo")]
@@ -259,11 +278,10 @@ impl Repository {
         todo!()
     }
 
-    #[cfg(feature = "unstable-todo")]
     /// Returns the path to the `.git` folder for normal repositories or the
     /// repository itself for bare repositories.
     pub fn path(&self) -> &Path {
-        todo!()
+        &self.git_dir
     }
 
     #[cfg(feature = "unstable-todo")]
@@ -288,12 +306,11 @@ impl Repository {
         todo!()
     }
 
-    #[cfg(feature = "unstable-todo")]
     /// Get the path of the working directory for this repository.
     ///
     /// If this repository is bare, then `None` is returned.
     pub fn workdir(&self) -> Option<&Path> {
-        todo!()
+        self.workdir.as_deref()
     }
 
     #[cfg(feature = "unstable-todo")]
@@ -2203,4 +2220,70 @@ impl RepositoryInitOptions {
     pub fn object_format(&mut self, format: ObjectFormat) -> &mut Self {
         todo!()
     }
+}
+
+fn resolve_repository(path: &Path) -> std::io::Result<Repository> {
+    let path = std::path::absolute(path)?;
+    let dot_git = path.join(".git");
+    let candidate = if std::fs::metadata(&path)?.is_dir() && dot_git.try_exists()? {
+        dot_git
+    } else {
+        path
+    };
+
+    // A gitfile can point outside the worktree, so take the parent of the
+    // `.git` marker before resolving its target.
+    let workdir = if candidate.ends_with(".git") {
+        candidate.parent().map(Path::to_owned)
+    } else {
+        None
+    };
+
+    let git_dir = if std::fs::metadata(&candidate)?.is_dir() {
+        candidate
+    } else {
+        let target = read_path_file(&candidate, b"gitdir: ")?;
+        if !std::fs::metadata(&target)?.is_dir() {
+            return Err(invalid_metadata(&target));
+        }
+        target
+    };
+
+    Ok(Repository { git_dir, workdir })
+}
+
+fn read_path_file(path: &Path, prefix: &[u8]) -> std::io::Result<std::path::PathBuf> {
+    // Use the 1 MiB gitfile limit from `git` to bound allocations when probing arbitrary files.
+    const MAX_PATH_FILE_SIZE: u64 = 1 << 20;
+
+    let metadata = std::fs::metadata(path)?;
+    if !metadata.is_file() || metadata.len() > MAX_PATH_FILE_SIZE {
+        return Err(invalid_metadata(path));
+    }
+
+    let mut data = Vec::new();
+    std::fs::File::open(path)?
+        // Read one extra byte to detect growth past the limit since the metadata check.
+        .take(MAX_PATH_FILE_SIZE + 1)
+        .read_to_end(&mut data)?;
+    if data.len() as u64 > MAX_PATH_FILE_SIZE {
+        return Err(invalid_metadata(path));
+    }
+
+    let target = data
+        .trim_end_with(|ch| matches!(ch, '\r' | '\n'))
+        .strip_prefix(prefix)
+        .filter(|target| !target.is_empty())
+        .ok_or_else(|| invalid_metadata(path))?;
+    let target = target.to_path().map_err(|_| invalid_metadata(path))?;
+
+    let parent = path.parent().ok_or_else(|| invalid_metadata(path))?;
+    Ok(parent.join(target))
+}
+
+fn invalid_metadata(path: &Path) -> std::io::Error {
+    std::io::Error::new(
+        std::io::ErrorKind::InvalidData,
+        format!("invalid repository metadata at {}", path.display()),
+    )
 }

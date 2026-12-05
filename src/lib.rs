@@ -30,7 +30,7 @@ let repo = match Repository::init("/path/to/a/repo") {
 ```no_run
 use askgit::Repository;
 
-let repo = match Repository::open("/path/to/a/repo", askgit::RepositoryOpenFlags::empty(), &[] as &[&std::ffi::OsStr]) {
+let repo = match Repository::open("/path/to/a/repo") {
     Ok(repo) => repo,
     Err(e) => panic!("failed to open: {}", e),
 };
@@ -900,7 +900,7 @@ impl Default for IndexAddOption {
 
 #[cfg(feature = "unstable-todo")]
 bitflags! {
-    /// Flags for `Repository::open`
+    /// Flags for `Repository::open_ext`
     #[derive(Clone, Copy, Debug, Eq, PartialEq, PartialOrd, Ord, Hash)]
     pub struct RepositoryOpenFlags: u32 {
         /// Only open the specified path; don't walk upward searching.

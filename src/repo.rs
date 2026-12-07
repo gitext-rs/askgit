@@ -66,22 +66,7 @@ impl Repository {
     }
 
     fn open_impl(path: &Path) -> Result<Self, Error> {
-        resolve_repository(path).map_err(|err| {
-            let (code, class) = match err.kind() {
-                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory => {
-                    (crate::ErrorCode::NotFound, crate::ErrorClass::Repository)
-                }
-                std::io::ErrorKind::InvalidData | std::io::ErrorKind::InvalidInput => {
-                    (crate::ErrorCode::Invalid, crate::ErrorClass::Repository)
-                }
-                _ => (crate::ErrorCode::GenericError, crate::ErrorClass::Os),
-            };
-            Error::new(
-                code,
-                class,
-                format!("cannot open repository at {}: {err}", path.display()),
-            )
-        })
+        resolve_repository(path).map_err(|err| open_error(path, err))
     }
 
     #[cfg(feature = "unstable-todo")]
@@ -2285,5 +2270,22 @@ fn invalid_metadata(path: &Path) -> std::io::Error {
     std::io::Error::new(
         std::io::ErrorKind::InvalidData,
         format!("invalid repository metadata at {}", path.display()),
+    )
+}
+
+fn open_error(path: &Path, err: std::io::Error) -> Error {
+    let (code, class) = match err.kind() {
+        std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory => {
+            (crate::ErrorCode::NotFound, crate::ErrorClass::Repository)
+        }
+        std::io::ErrorKind::InvalidData | std::io::ErrorKind::InvalidInput => {
+            (crate::ErrorCode::Invalid, crate::ErrorClass::Repository)
+        }
+        _ => (crate::ErrorCode::GenericError, crate::ErrorClass::Os),
+    };
+    Error::new(
+        code,
+        class,
+        format!("cannot open repository at {}: {err}", path.display()),
     )
 }

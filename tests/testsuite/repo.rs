@@ -200,6 +200,113 @@ fn assert_open(fixture: &DirRoot, open_path: &Path, expected: snapbox::data::Inl
     assert(fixture).eq(actual.to_debug(), expected);
 }
 
+#[test]
+fn open_bare_repository() {
+    let fixture = DirRoot::mutable_temp().unwrap();
+    init(&fixture, &["--bare"]);
+    let open_path = fixture.path().unwrap().join("repo");
+
+    assert_open_bare(&fixture, &open_path, str![r#"("repo", None)"#]);
+}
+
+#[test]
+fn open_bare_git_directory() {
+    let fixture = DirRoot::mutable_temp().unwrap();
+    init(&fixture, &[]);
+    let open_path = fixture.path().unwrap().join("repo/.git");
+
+    assert_open_bare(&fixture, &open_path, str![r#"("repo/.git", None)"#]);
+}
+
+#[test]
+fn open_bare_missing_path() {
+    let fixture = DirRoot::mutable_temp().unwrap();
+    init(&fixture, &["--bare"]);
+    let open_path = fixture.path().unwrap().join("repo/missing");
+
+    let err = askgit::Repository::open_bare(&open_path).unwrap_err();
+
+    let reference = git2::Repository::open_bare(&open_path).err().unwrap();
+    assert_eq!(err.code().to_debug(), reference.code().to_debug());
+    assert(&fixture).eq(
+        err.to_debug(),
+        str![[r#"
+Error {
+    code: NotFound,
+    class: Repository,
+    message: "cannot open repository at [TEMP][..]/repo[..]/missing: [NOT_FOUND]",
+}
+
+"#]],
+    );
+    assert(&fixture).eq(
+        err.to_string(),
+        str!["cannot open repository at [TEMP]/repo/missing: [NOT_FOUND]"],
+    );
+}
+
+#[test]
+fn open_bare_rejects_gitfile() {
+    let fixture = DirRoot::mutable_temp().unwrap();
+    init(&fixture, &["--separate-git-dir=meta"]);
+    let open_path = fixture.path().unwrap().join("repo/.git");
+
+    let err = askgit::Repository::open_bare(&open_path).unwrap_err();
+
+    let reference = git2::Repository::open_bare(&open_path).err().unwrap();
+    assert_eq!(reference.code(), git2::ErrorCode::NotFound);
+    assert(&fixture).eq(
+        err.to_debug(),
+        str![[r#"
+Error {
+    code: Invalid,
+    class: Repository,
+    message: "cannot open repository at [TEMP][..]/repo[..]/.git: invalid repository metadata at [TEMP][..]/.git",
+}
+
+"#]]
+    );
+    assert(&fixture).eq(
+        err.to_string(),
+        str![
+            "cannot open repository at [TEMP]/repo/.git: invalid repository metadata at [TEMP][..]/.git"
+        ]
+    );
+}
+
+#[test]
+fn open_bare_defers_directory_validation() {
+    let fixture = DirRoot::mutable_temp().unwrap();
+    init(&fixture, &[]);
+    let open_path = fixture.path().unwrap().join("repo");
+
+    let repo = askgit::Repository::open_bare(&open_path).unwrap();
+    let err = git2::Repository::open_bare(&open_path).err().unwrap();
+
+    assert_eq!(err.code(), git2::ErrorCode::NotFound);
+    assert_eq!(repo.path(), open_path);
+    assert_eq!(repo.workdir(), None);
+}
+
+fn assert_open_bare(fixture: &DirRoot, open_path: &Path, expected: snapbox::data::Inline) {
+    let repo = askgit::Repository::open_bare(open_path).unwrap();
+    let reference = git2::Repository::open_bare(open_path).unwrap();
+
+    assert_eq!(repo.path(), open_path);
+    assert_eq!(
+        repo.path().canonicalize().unwrap(),
+        reference.path().canonicalize().unwrap()
+    );
+    assert_eq!(repo.workdir(), reference.workdir());
+
+    let relative = repo.path().strip_prefix(fixture.path().unwrap()).unwrap();
+    let relative = relative
+        .to_str()
+        .unwrap()
+        .replace(std::path::MAIN_SEPARATOR, "/");
+    assert(fixture).eq(format!("{:?}", (relative, repo.workdir())), expected);
+}
+
 fn init(fixture: &DirRoot, options: &[&str]) {
     let output = git_cmd()
         .current_dir(fixture.path().unwrap())
@@ -259,6 +366,28 @@ fn git_cmd() -> std::process::Command {
 }
 
 fn assert(fixture: &DirRoot) -> snapbox::Assert {
+    static MIN_LITERAL_REDACTIONS: &[(&str, &str)] = &[
+        ("[BROKEN_PIPE]", "Broken pipe (os error 32)"),
+        ("[BROKEN_PIPE]", "The pipe is being closed. (os error 232)"),
+        // Unix message for an entity was not found
+        ("[NOT_FOUND]", "No such file or directory (os error 2)"),
+        // Windows message for an entity was not found
+        (
+            "[NOT_FOUND]",
+            "The system cannot find the file specified. (os error 2)",
+        ),
+        (
+            "[NOT_FOUND]",
+            "The system cannot find the path specified. (os error 3)",
+        ),
+        ("[NOT_FOUND]", "Access is denied. (os error 5)"),
+        ("[NOT_FOUND]", "program not found"),
+        // Unix message for exit status
+        ("[EXIT_STATUS]", "exit status"),
+        // Windows message for exit status
+        ("[EXIT_STATUS]", "exit code"),
+    ];
+
     let assert = snapbox::Assert::new().action_env(snapbox::assert::DEFAULT_ACTION_ENV);
 
     let mut redactions = assert.redactions().clone();
@@ -270,6 +399,10 @@ fn assert(fixture: &DirRoot) -> snapbox::Assert {
     let escaped = root.to_string_lossy().escape_debug().to_string();
     redactions
         .insert("[TEMP]", std::path::PathBuf::from(escaped))
+        .unwrap();
+
+    redactions
+        .extend(MIN_LITERAL_REDACTIONS.iter().cloned())
         .unwrap();
 
     assert.redact_with(redactions)

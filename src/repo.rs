@@ -69,12 +69,26 @@ impl Repository {
         resolve_repository(path).map_err(|err| open_error(path, err))
     }
 
-    #[cfg(feature = "unstable-todo")]
     /// Attempt to open an already-existing bare repository at `path`.
     ///
     /// The path can point to only a bare repository.
     pub fn open_bare<P: AsRef<Path>>(path: P) -> Result<Self, Error> {
-        todo!()
+        Self::open_bare_impl(path.as_ref())
+    }
+
+    fn open_bare_impl(path: &Path) -> Result<Self, Error> {
+        let git_dir = std::path::absolute(path).map_err(|err| open_error(path, err))?;
+        if !std::fs::metadata(&git_dir)
+            .map_err(|err| open_error(path, err))?
+            .is_dir()
+        {
+            return Err(open_error(path, invalid_metadata(&git_dir)));
+        }
+
+        Ok(Self {
+            git_dir,
+            workdir: None,
+        })
     }
 
     #[cfg(feature = "unstable-todo")]

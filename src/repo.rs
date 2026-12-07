@@ -149,13 +149,47 @@ impl Repository {
         todo!()
     }
 
-    #[cfg(feature = "unstable-todo")]
     /// Attempt to open an already-existing repository at or above `path`
     ///
     /// This starts at `path` and looks up the filesystem hierarchy
     /// until it finds a repository.
     pub fn discover<P: AsRef<Path>>(path: P) -> Result<Self, Error> {
-        todo!()
+        Self::discover_impl(path.as_ref())
+    }
+
+    fn discover_impl(path: &Path) -> Result<Self, Error> {
+        // Resolve symlinks and `..` before walking physical ancestors.
+        let mut start = path.canonicalize().map_err(|err| open_error(path, err))?;
+        if !start
+            .metadata()
+            .map_err(|err| open_error(path, err))?
+            .is_dir()
+        {
+            start.pop();
+        }
+
+        for dir in start.ancestors() {
+            let marker = dir.join(".git");
+            if dir.ends_with(".git")
+                || marker
+                    .try_exists()
+                    .map_err(|err| open_error(&marker, err))?
+            {
+                return Self::open(dir);
+            }
+
+            // A bare repository can have any name.
+            // Look for `objects/` and `refs/` so ordinary directories don't end the search.
+            if dir.join("objects").is_dir() && dir.join("refs").is_dir() {
+                return Self::open_bare(dir);
+            }
+        }
+
+        Err(Error::new(
+            crate::ErrorCode::NotFound,
+            crate::ErrorClass::Repository,
+            format!("no repository found at or above {}", path.display()),
+        ))
     }
 
     #[cfg(feature = "unstable-todo")]

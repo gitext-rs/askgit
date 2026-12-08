@@ -198,7 +198,6 @@ pub use crate::diff::DiffStats;
 pub use crate::email::Email;
 #[cfg(feature = "unstable-todo")]
 pub use crate::email::EmailCreateOptions;
-#[cfg(feature = "unstable-todo")]
 pub use crate::error::Error;
 pub use crate::git_bin::GitBin;
 #[cfg(feature = "unstable-todo")]
@@ -414,7 +413,6 @@ macro_rules! is_bit_set {
     };
 }
 
-#[cfg(feature = "unstable-todo")]
 /// An enumeration of possible errors that can happen when working with a git
 /// repository.
 // Note: We omit a few native error codes, as they are unlikely to be propagated
@@ -483,7 +481,6 @@ pub enum ErrorCode {
     Timeout,
 }
 
-#[cfg(feature = "unstable-todo")]
 /// An enumeration of possible categories of things that can have
 /// errors when working with a git repository.
 #[derive(PartialEq, Eq, Clone, Debug, Copy)]

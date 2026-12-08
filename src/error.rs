@@ -1,36 +1,34 @@
-#[cfg(feature = "unstable-todo")]
 use crate::ErrorClass;
-#[cfg(feature = "unstable-todo")]
 use crate::ErrorCode;
-#[cfg(feature = "unstable-todo")]
 use std::fmt;
 
-#[cfg(feature = "unstable-todo")]
 /// A structure to represent errors from Git operations.
 #[derive(Debug, PartialEq)]
 pub struct Error {
-    _private: (),
+    code: ErrorCode,
+    class: ErrorClass,
+    message: String,
 }
 
-#[cfg(feature = "unstable-todo")]
 impl Error {
-    #[cfg(feature = "unstable-todo")]
     /// Creates a new error.
     pub fn new<S: AsRef<str>>(code: ErrorCode, class: ErrorClass, message: S) -> Self {
-        todo!()
+        Self {
+            code,
+            class,
+            message: message.as_ref().to_owned(),
+        }
     }
 
-    #[cfg(feature = "unstable-todo")]
     /// Creates a new error from the given string as the error.
     ///
     /// The error returned will have the code `GIT_ERROR` and the class
     /// `GIT_ERROR_NONE`.
     #[allow(clippy::should_implement_trait, reason = "mirror the git2 API")]
     pub fn from_str(s: &str) -> Self {
-        todo!()
+        Self::new(ErrorCode::GenericError, ErrorClass::None, s)
     }
 
-    #[cfg(feature = "unstable-todo")]
     /// Return the error code associated with this error.
     ///
     /// An error code is intended to be programmatically actionable most of the
@@ -38,51 +36,45 @@ impl Error {
     /// fixed by trying again, while the code `GIT_ERROR` is more bland and
     /// doesn't convey anything in particular.
     pub fn code(&self) -> ErrorCode {
-        todo!()
+        self.code
     }
 
-    #[cfg(feature = "unstable-todo")]
     /// Modify the error code associated with this error.
     ///
     /// This is mainly intended to be used by implementers of custom transports
     /// or database backends, and should be used with care.
     pub fn set_code(&mut self, code: ErrorCode) {
-        todo!()
+        self.code = code;
     }
 
-    #[cfg(feature = "unstable-todo")]
     /// Return the error class associated with this error.
     ///
     /// Error classes are in general mostly just informative. For example the
     /// class will show up in the error message but otherwise an error class is
     /// typically not directly actionable.
     pub fn class(&self) -> ErrorClass {
-        todo!()
+        self.class
     }
 
-    #[cfg(feature = "unstable-todo")]
     /// Modify the error class associated with this error.
     ///
     /// This is mainly intended to be used by implementers of custom transports
     /// or database backends, and should be used with care.
     pub fn set_class(&mut self, class: ErrorClass) {
-        todo!()
+        self.class = class;
     }
 
-    #[cfg(feature = "unstable-todo")]
     /// Return the message associated with this error
     pub fn message(&self) -> &str {
-        todo!()
+        &self.message
     }
 }
 
-#[cfg(feature = "unstable-todo")]
 impl std::error::Error for Error {}
 
-#[cfg(feature = "unstable-todo")]
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!()
+        f.write_str(self.message())
     }
 }
 

@@ -341,7 +341,6 @@ pub use crate::remote_callbacks::RemoteCallbacks;
 pub use crate::remote_callbacks::TransportMessage;
 #[cfg(feature = "unstable-todo")]
 pub use crate::remote_callbacks::UpdateTips;
-#[cfg(feature = "unstable-todo")]
 pub use crate::repo::Repository;
 #[cfg(feature = "unstable-todo")]
 pub use crate::repo::RepositoryInitOptions;

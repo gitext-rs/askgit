@@ -1,4 +1,7 @@
 #[cfg(feature = "unstable-todo")]
+use std::path::Path;
+
+#[cfg(feature = "unstable-todo")]
 use crate::AnnotatedCommit;
 #[cfg(feature = "unstable-todo")]
 use crate::BString;
@@ -44,8 +47,6 @@ use crate::Tree;
 use crate::Worktree;
 #[cfg(feature = "unstable-todo")]
 use crate::build::CheckoutBuilder;
-#[cfg(feature = "unstable-todo")]
-use std::path::Path;
 
 #[cfg(feature = "unstable-todo")]
 /// An owned git repository, representing all state associated with the

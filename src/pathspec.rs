@@ -1,11 +1,12 @@
 #[cfg(feature = "unstable-todo")]
+use std::iter::FusedIterator;
+
+#[cfg(feature = "unstable-todo")]
 use crate::DiffDelta;
 #[cfg(feature = "unstable-todo")]
 use crate::Error;
 #[cfg(feature = "unstable-todo")]
 use crate::PathspecFlags;
-#[cfg(feature = "unstable-todo")]
-use std::iter::FusedIterator;
 
 #[cfg(feature = "unstable-todo")]
 /// Structure representing a compiled pathspec used for matching against various

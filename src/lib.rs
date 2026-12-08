@@ -118,9 +118,14 @@ mod treebuilder;
 mod worktree;
 
 #[cfg(feature = "unstable-todo")]
+use std::fmt;
+
+#[cfg(feature = "unstable-todo")]
 use bitflags::bitflags;
 #[cfg(feature = "unstable-todo")]
-use std::fmt;
+pub use bstr::BStr;
+#[cfg(feature = "unstable-todo")]
+pub use bstr::BString;
 
 #[cfg(feature = "unstable-todo")]
 pub use crate::apply::ApplyLocation;
@@ -398,10 +403,6 @@ pub use crate::worktree::WorktreeAddOptions;
 pub use crate::worktree::WorktreeLockStatus;
 #[cfg(feature = "unstable-todo")]
 pub use crate::worktree::WorktreePruneOptions;
-#[cfg(feature = "unstable-todo")]
-pub use bstr::BStr;
-#[cfg(feature = "unstable-todo")]
-pub use bstr::BString;
 
 #[cfg(feature = "unstable-todo")]
 macro_rules! is_bit_set {

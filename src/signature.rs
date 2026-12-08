@@ -1,7 +1,8 @@
 #[cfg(feature = "unstable-todo")]
-use crate::Error;
-#[cfg(feature = "unstable-todo")]
 use std::fmt;
+
+#[cfg(feature = "unstable-todo")]
+use crate::Error;
 
 #[cfg(feature = "unstable-todo")]
 /// A Signature is used to indicate authorship of various actions throughout the

@@ -1,11 +1,12 @@
 #[cfg(feature = "unstable-todo")]
+use std::path::Path;
+
+#[cfg(feature = "unstable-todo")]
 use crate::Blob;
 #[cfg(feature = "unstable-todo")]
 use crate::DiffOptions;
 #[cfg(feature = "unstable-todo")]
 use crate::Error;
-#[cfg(feature = "unstable-todo")]
-use std::path::Path;
 
 #[cfg(feature = "unstable-todo")]
 /// A structure representing the text changes in a single diff delta.

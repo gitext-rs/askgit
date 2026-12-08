@@ -1,6 +1,7 @@
+use std::fmt;
+
 use crate::ErrorClass;
 use crate::ErrorCode;
-use std::fmt;
 
 /// A structure to represent errors from Git operations.
 #[derive(Debug, PartialEq)]

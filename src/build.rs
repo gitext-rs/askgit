@@ -1,6 +1,9 @@
 //! Builder-pattern objects for configuration various git operations.
 
 #[cfg(feature = "unstable-todo")]
+use std::path::Path;
+
+#[cfg(feature = "unstable-todo")]
 use crate::CheckoutNotificationType;
 #[cfg(feature = "unstable-todo")]
 use crate::DiffFile;
@@ -8,8 +11,6 @@ use crate::DiffFile;
 use crate::Error;
 #[cfg(feature = "unstable-todo")]
 use crate::Repository;
-#[cfg(feature = "unstable-todo")]
-use std::path::Path;
 
 #[cfg(feature = "unstable-todo")]
 /// A builder struct which is used to build configuration for cloning a new git

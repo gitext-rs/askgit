@@ -25,7 +25,10 @@ Repo fixtures should be initialized with `git`.
 
 ## Relationship to `git`
 
+Operations should generally be delegated to `git` to ensure availability of the latest behavioral features and avoid incidental breakages.
+A performance-critical operation may be implemented in Rust when `git` clearly defines its behavior and the implementation requires little code.
 Validation should be deferred to `git` unless checking earlier provides a concrete benefit to the caller.
+The API should allow a Rust implementation to be replaced with a call to `git` without breaking callers.
 
 Each function that invokes `git` is documented with the relevant minimum versions of `git` that affect its behavior.
 A "required" version is the first version that supports a given call;

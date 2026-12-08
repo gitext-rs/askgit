@@ -80,6 +80,7 @@ mod describe;
 mod diff;
 mod email;
 mod error;
+mod git_bin;
 mod index;
 mod indexer;
 mod mailmap;
@@ -199,6 +200,7 @@ pub use crate::email::Email;
 pub use crate::email::EmailCreateOptions;
 #[cfg(feature = "unstable-todo")]
 pub use crate::error::Error;
+pub use crate::git_bin::GitBin;
 #[cfg(feature = "unstable-todo")]
 pub use crate::index::Index;
 #[cfg(feature = "unstable-todo")]

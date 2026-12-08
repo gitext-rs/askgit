@@ -148,7 +148,7 @@ impl Index {
     /// ```no_run
     /// use askgit::{Index, IndexAddOption, Repository};
     ///
-    /// let repo = Repository::open("/path/to/a/repo", askgit::RepositoryOpenFlags::empty(), &[] as &[&std::ffi::OsStr]).expect("failed to open");
+    /// let repo = Repository::open("/path/to/a/repo").expect("failed to open");
     /// let mut index = repo.index().expect("cannot get the Index file");
     /// index.add_all(["*"].iter(), IndexAddOption::DEFAULT, None);
     /// index.write();

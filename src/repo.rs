@@ -60,6 +60,11 @@ pub struct Repository {
 #[cfg(feature = "unstable-todo")]
 impl Repository {
     #[cfg(feature = "unstable-todo")]
+    pub fn open<P: AsRef<Path>>(path: P) -> Result<Self, Error> {
+        todo!()
+    }
+
+    #[cfg(feature = "unstable-todo")]
     /// Attempt to open an already-existing bare repository at `path`.
     ///
     /// The path can point to only a bare repository.
@@ -69,7 +74,7 @@ impl Repository {
 
     #[cfg(feature = "unstable-todo")]
     /// Find and open an existing repository, respecting git environment
-    /// variables.  This acts like `open` with the
+    /// variables.  This acts like `open_ext` with the
     /// [`FROM_ENV`](RepositoryOpenFlags::FROM_ENV) flag, but additionally respects `$GIT_DIR`.
     /// With `$GIT_DIR` unset, this will search for a repository starting in
     /// the current directory.
@@ -82,7 +87,7 @@ impl Repository {
     ///
     /// If flags contains [`NO_SEARCH`](RepositoryOpenFlags::NO_SEARCH), the path must point
     /// directly to a repository; otherwise, this may point to a subdirectory
-    /// of a repository, and `open` will search up through parent
+    /// of a repository, and `open_ext` will search up through parent
     /// directories.
     ///
     /// If flags contains [`CROSS_FS`](RepositoryOpenFlags::CROSS_FS), the search through parent
@@ -96,7 +101,7 @@ impl Repository {
     /// If flags contains [`NO_DOTGIT`](RepositoryOpenFlags::NO_DOTGIT), don't try appending
     /// `/.git` to `path`.
     ///
-    /// If flags contains [`FROM_ENV`](RepositoryOpenFlags::FROM_ENV), `open` will ignore
+    /// If flags contains [`FROM_ENV`](RepositoryOpenFlags::FROM_ENV), `open_ext` will ignore
     /// other flags and `ceiling_dirs`, and respect the same environment
     /// variables git does. Note, however, that `path` overrides `$GIT_DIR`; to
     /// respect `$GIT_DIR` as well, use `open_from_env`.
@@ -106,7 +111,7 @@ impl Repository {
     /// to construct or manipulate such a path list. (You can use `&[] as
     /// &[&std::ffi::OsStr]` as an argument if there are no ceiling
     /// directories.)
-    pub fn open<P, O, I>(
+    pub fn open_ext<P, O, I>(
         path: P,
         flags: RepositoryOpenFlags,
         ceiling_dirs: I,

@@ -139,20 +139,22 @@ fn open_malformed_gitfile() {
     let err = askgit::Repository::open(&open_path).unwrap_err();
 
     assert!(git2::Repository::open(&open_path).is_err());
-    assert().eq(
+    assert(&fixture).eq(
         err.to_debug(),
         str![[r#"
 Error {
     code: Invalid,
     class: Repository,
-    message: "cannot open repository at [..]/repo: invalid repository metadata at [..]/.git",
+    message: "cannot open repository at [TEMP][..]/repo: invalid repository metadata at [TEMP][..]/repo[..]/.git",
 }
 
 "#]],
     );
-    assert().eq(
+    assert(&fixture).eq(
         err.to_string(),
-        str!["cannot open repository at [..]/repo: invalid repository metadata at [..]/.git"],
+        str![
+            "cannot open repository at [TEMP]/repo: invalid repository metadata at [TEMP]/repo/.git"
+        ],
     );
 }
 
@@ -195,7 +197,7 @@ fn assert_open(fixture: &DirRoot, open_path: &Path, expected: snapbox::data::Inl
         .map_err(|err| err.code());
 
     assert_eq!(actual.to_debug(), reference.to_debug());
-    assert().eq(actual.to_debug(), expected);
+    assert(fixture).eq(actual.to_debug(), expected);
 }
 
 fn init(fixture: &DirRoot, options: &[&str]) {
@@ -256,6 +258,19 @@ fn git_cmd() -> std::process::Command {
     cmd
 }
 
-fn assert() -> snapbox::Assert {
-    snapbox::Assert::new().action_env(snapbox::assert::DEFAULT_ACTION_ENV)
+fn assert(fixture: &DirRoot) -> snapbox::Assert {
+    let assert = snapbox::Assert::new().action_env(snapbox::assert::DEFAULT_ACTION_ENV);
+
+    let mut redactions = assert.redactions().clone();
+    let root = fixture.path().unwrap();
+    redactions.insert("[TEMP]", root.to_owned()).unwrap();
+
+    // Inside a debug message the path is escaped without its own quotes.
+    // A path redaction also matches the separators normalized by `snapbox`.
+    let escaped = root.to_string_lossy().escape_debug().to_string();
+    redactions
+        .insert("[TEMP]", std::path::PathBuf::from(escaped))
+        .unwrap();
+
+    assert.redact_with(redactions)
 }

@@ -17,6 +17,7 @@ explicit trait impls (`Drop`, `Debug`, etc), and C bindings.
 Rust containers should replace `git2` wrappers around C containers (e.g. `StringArray`).
 
 Each non-placeholder function that mirrors a `git2` function should have differential tests.
+Getters that expose stored state should be covered by assertions in tests for the operations that establish or change that state.
 Each test should compare the outcome against `git2` under the same starting conditions.
 Intentional differences in behavior should be explicit in the assertions.
 Where practical, each test should also include a snapshot of the observable behavior.

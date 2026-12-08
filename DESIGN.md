@@ -25,3 +25,9 @@ Repo fixtures should be initialized with `git`.
 ## Relationship to `git`
 
 Validation should be deferred to `git` unless checking earlier provides a concrete benefit to the caller.
+
+Each function that invokes `git` is documented with the relevant minimum versions of `git` that affect its behavior.
+A "required" version is the first version that supports a given call;
+earlier versions return an error.
+A "respected" version is the first version that exhibits a particular observable behavior;
+the same call succeeds on earlier supported versions with different behavior.

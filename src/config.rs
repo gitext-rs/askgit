@@ -1,9 +1,10 @@
 #[cfg(feature = "unstable-todo")]
+use std::path::PathBuf;
+
+#[cfg(feature = "unstable-todo")]
 use crate::ConfigLevel;
 #[cfg(feature = "unstable-todo")]
 use crate::Error;
-#[cfg(feature = "unstable-todo")]
-use std::path::PathBuf;
 
 #[cfg(feature = "unstable-todo")]
 /// A structure representing a git configuration key/value store

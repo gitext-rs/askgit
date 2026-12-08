@@ -1,11 +1,12 @@
 #[cfg(feature = "unstable-todo")]
+use std::io;
+
+#[cfg(feature = "unstable-todo")]
 use crate::Error;
 #[cfg(feature = "unstable-todo")]
 use crate::ObjectType;
 #[cfg(feature = "unstable-todo")]
 use crate::Oid;
-#[cfg(feature = "unstable-todo")]
-use std::io;
 
 #[cfg(feature = "unstable-todo")]
 /// A structure to represent a git object database

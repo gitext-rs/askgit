@@ -1,7 +1,8 @@
 #[cfg(feature = "unstable-todo")]
-use crate::Error;
-#[cfg(feature = "unstable-todo")]
 use std::fmt;
+
+#[cfg(feature = "unstable-todo")]
+use crate::Error;
 
 #[cfg(feature = "unstable-todo")]
 /// Unique identity of any object (commit, tree, blob, tag).

@@ -1,9 +1,10 @@
 #[cfg(feature = "unstable-todo")]
+use std::path::Path;
+
+#[cfg(feature = "unstable-todo")]
 use crate::Error;
 #[cfg(feature = "unstable-todo")]
 use crate::Oid;
-#[cfg(feature = "unstable-todo")]
-use std::path::Path;
 
 #[cfg(feature = "unstable-todo")]
 /// A structure to represent a git [index][1]

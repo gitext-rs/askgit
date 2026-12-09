@@ -296,10 +296,10 @@ impl Repository {
         todo!()
     }
 
-    #[cfg(feature = "unstable-todo")]
     /// Tests whether this repository is a shallow clone.
     pub fn is_shallow(&self) -> bool {
-        todo!()
+        // Like `git`, count even an empty `shallow` file shared by the worktrees.
+        self.commondir().join("shallow").is_file()
     }
 
     #[cfg(feature = "unstable-todo")]

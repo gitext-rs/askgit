@@ -173,6 +173,52 @@ fn open_defers_directory_validation() {
     assert_eq!(repo.workdir(), None);
 }
 
+#[test]
+fn open_linked_worktree() {
+    let fixture = DirRoot::mutable_temp().unwrap();
+    init(&fixture, &[]);
+    let root = fixture.path().unwrap().join("repo");
+    let open_path = fixture.path().unwrap().join("linked");
+    let output = git_cmd()
+        .current_dir(&root)
+        .args(["commit", "--allow-empty", "-m", "initial"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let output = git_cmd()
+        .current_dir(&root)
+        .args(["worktree", "add", "--detach"])
+        .arg(&open_path)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+
+    let repo = askgit::Repository::open(&open_path).unwrap();
+    let reference = git2::Repository::open(&open_path).unwrap();
+    let output = git_cmd()
+        .current_dir(&open_path)
+        .args(["rev-parse", "--git-common-dir"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let git_common = std::str::from_utf8(&output.stdout)
+        .unwrap()
+        .trim_end_matches(['\r', '\n']);
+
+    assert_ne!(repo.path(), repo.commondir());
+    assert_eq!(
+        repo.commondir(),
+        reference.commondir().canonicalize().unwrap()
+    );
+    assert_eq!(
+        repo.commondir(),
+        open_path.join(git_common).canonicalize().unwrap()
+    );
+    let base = fixture.path().unwrap().canonicalize().unwrap();
+    let relative = repo.commondir().strip_prefix(&base).unwrap();
+    assert(&fixture).eq(relative.to_str().unwrap(), str!["repo/.git"]);
+}
+
 fn assert_open(fixture: &DirRoot, open_path: &Path, expected: snapbox::data::Inline) {
     // Compare locations across different spellings of gitfile targets.
     // Keep snapshots independent of the temporary directory and platform.
@@ -189,11 +235,17 @@ fn assert_open(fixture: &DirRoot, open_path: &Path, expected: snapbox::data::Inl
     };
 
     let actual = askgit::Repository::open(open_path)
-        .map(|repo| (relative(repo.path()), repo.workdir().map(relative)))
+        .map(|repo| {
+            assert_eq!(relative(repo.commondir()), relative(repo.path()));
+            (relative(repo.path()), repo.workdir().map(relative))
+        })
         .map_err(|err| err.code());
 
     let reference = git2::Repository::open(open_path)
-        .map(|repo| (relative(repo.path()), repo.workdir().map(relative)))
+        .map(|repo| {
+            assert_eq!(relative(repo.commondir()), relative(repo.path()));
+            (relative(repo.path()), repo.workdir().map(relative))
+        })
         .map_err(|err| err.code());
 
     assert_eq!(actual.to_debug(), reference.to_debug());
@@ -296,6 +348,10 @@ fn assert_open_bare(fixture: &DirRoot, open_path: &Path, expected: snapbox::data
     assert_eq!(
         repo.path().canonicalize().unwrap(),
         reference.path().canonicalize().unwrap()
+    );
+    assert_eq!(
+        repo.commondir().canonicalize().unwrap(),
+        reference.commondir().canonicalize().unwrap()
     );
     assert_eq!(repo.workdir(), reference.workdir());
 

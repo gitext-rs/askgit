@@ -57,6 +57,7 @@ use crate::build::CheckoutBuilder;
 #[derive(Debug)]
 pub struct Repository {
     git_dir: std::path::PathBuf,
+    common_dir: Option<std::path::PathBuf>,
     workdir: Option<std::path::PathBuf>,
 }
 
@@ -85,8 +86,10 @@ impl Repository {
             return Err(open_error(path, invalid_metadata(&git_dir)));
         }
 
+        let common_dir = resolve_common_dir(&git_dir).map_err(|err| open_error(path, err))?;
         Ok(Self {
             git_dir,
+            common_dir,
             workdir: None,
         })
     }
@@ -323,14 +326,13 @@ impl Repository {
         todo!()
     }
 
-    #[cfg(feature = "unstable-todo")]
     /// Returns the path of the shared common directory for this repository.
     ///
     /// If the repository is bare, it is the root directory for the repository.
     /// If the repository is a worktree, it is the parent repo's gitdir.
     /// Otherwise, it is the gitdir.
     pub fn commondir(&self) -> &Path {
-        todo!()
+        self.common_dir.as_deref().unwrap_or(&self.git_dir)
     }
 
     #[cfg(feature = "unstable-todo")]
@@ -2282,7 +2284,27 @@ fn resolve_repository(path: &Path) -> std::io::Result<Repository> {
         target
     };
 
-    Ok(Repository { git_dir, workdir })
+    let common_dir = resolve_common_dir(&git_dir)?;
+    Ok(Repository {
+        git_dir,
+        common_dir,
+        workdir,
+    })
+}
+
+fn resolve_common_dir(git_dir: &Path) -> std::io::Result<Option<std::path::PathBuf>> {
+    let marker = git_dir.join("commondir");
+    if !marker.try_exists()? {
+        return Ok(None);
+    }
+
+    // Linked worktrees typically use `../..` relative to their private Git directory.
+    let common_dir = read_path_file(&marker, b"")?.canonicalize()?;
+    if !std::fs::metadata(&common_dir)?.is_dir() {
+        return Err(invalid_metadata(&marker));
+    }
+
+    Ok((common_dir != git_dir).then_some(common_dir))
 }
 
 fn read_path_file(path: &Path, prefix: &[u8]) -> std::io::Result<std::path::PathBuf> {

@@ -307,6 +307,123 @@ fn assert_open_bare(fixture: &DirRoot, open_path: &Path, expected: snapbox::data
     assert(fixture).eq(format!("{:?}", (relative, repo.workdir())), expected);
 }
 
+#[test]
+fn discover_worktree() {
+    let fixture = DirRoot::mutable_temp().unwrap();
+    init(&fixture, &[]);
+    let open_path = fixture.path().unwrap().join("repo/src/nested");
+    std::fs::create_dir_all(&open_path).unwrap();
+
+    assert_discover(&fixture, &open_path, str![r#"("repo/.git", Some("repo"))"#]);
+}
+
+#[test]
+fn discover_nearest_worktree_from_file() {
+    let fixture = DirRoot::mutable_temp().unwrap();
+    init(&fixture, &[]);
+    let root = fixture.path().unwrap().join("repo");
+    let output = git_cmd()
+        .current_dir(&root)
+        .args(["init", "--template=", "inner"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let open_path = root.join("inner/file");
+    std::fs::write(&open_path, "").unwrap();
+
+    assert_discover(
+        &fixture,
+        &open_path,
+        str![r#"("repo/inner/.git", Some("repo/inner"))"#],
+    );
+}
+
+#[test]
+fn discover_bare_repository() {
+    let fixture = DirRoot::mutable_temp().unwrap();
+    init(&fixture, &["--bare"]);
+    let open_path = fixture.path().unwrap().join("repo/objects");
+
+    assert_discover(&fixture, &open_path, str![r#"("repo", None)"#]);
+}
+
+#[test]
+fn discover_gitfile() {
+    let fixture = DirRoot::mutable_temp().unwrap();
+    init(&fixture, &["--separate-git-dir=meta"]);
+    let open_path = fixture.path().unwrap().join("repo/nested");
+    std::fs::create_dir_all(&open_path).unwrap();
+
+    let repo = askgit::Repository::discover(&open_path).unwrap();
+    let reference = git2::Repository::discover(&open_path).unwrap();
+
+    let base = fixture.path().unwrap().canonicalize().unwrap();
+    assert_eq!(
+        repo.path().canonicalize().unwrap(),
+        reference.path().canonicalize().unwrap()
+    );
+    assert_eq!(repo.path().canonicalize().unwrap(), base.join("meta"));
+
+    let output = git_cmd()
+        .current_dir(&open_path)
+        .args(["rev-parse", "--show-toplevel"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let git_root = std::str::from_utf8(&output.stdout).unwrap();
+    let git_root = Path::new(git_root.trim_end_matches(['\r', '\n']));
+
+    // We follow `git` in using the directory containing the gitfile as the worktree.
+    // `git2` reopens the separate Git directory and infers the worktree from its parent.
+    assert_eq!(repo.workdir().unwrap(), git_root.canonicalize().unwrap());
+    assert_eq!(reference.workdir().unwrap().canonicalize().unwrap(), base);
+    let workdir = repo.workdir().unwrap().strip_prefix(&base).unwrap();
+    assert(&fixture).eq(workdir.to_str().unwrap(), str!["repo"]);
+}
+
+#[test]
+fn discover_no_repository() {
+    let fixture = DirRoot::mutable_temp().unwrap();
+    let open_path = fixture.path().unwrap();
+
+    let err = askgit::Repository::discover(open_path).unwrap_err();
+    let reference = git2::Repository::discover(open_path).err().unwrap();
+
+    assert_eq!(reference.code(), git2::ErrorCode::NotFound);
+    assert_eq!(err.code(), askgit::ErrorCode::NotFound);
+    assert_eq!(err.class(), askgit::ErrorClass::Repository);
+    assert(&fixture).eq(
+        err.message(),
+        str!["no repository found at or above [TEMP]"],
+    );
+}
+
+fn assert_discover(fixture: &DirRoot, open_path: &Path, expected: snapbox::data::Inline) {
+    let repo = askgit::Repository::discover(open_path).unwrap();
+    let reference = git2::Repository::discover(open_path).unwrap();
+
+    // Compare physical locations and keep temporary paths out of the snapshot.
+    let base = fixture.path().unwrap().canonicalize().unwrap();
+    let relative = |path: &Path| {
+        assert!(path.is_absolute());
+        path.canonicalize()
+            .unwrap()
+            .strip_prefix(&base)
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .replace(std::path::MAIN_SEPARATOR, "/")
+    };
+    let actual = (relative(repo.path()), repo.workdir().map(relative));
+    let reference = (
+        relative(reference.path()),
+        reference.workdir().map(relative),
+    );
+
+    assert_eq!(actual, reference);
+    assert(fixture).eq(format!("{actual:?}"), expected);
+}
+
 fn init(fixture: &DirRoot, options: &[&str]) {
     let output = git_cmd()
         .current_dir(fixture.path().unwrap())

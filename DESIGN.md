@@ -30,7 +30,7 @@ A performance-critical operation may be implemented in Rust when `git` clearly d
 Validation should be deferred to `git` unless checking earlier provides a concrete benefit to the caller.
 The API should allow a Rust implementation to be replaced with a call to `git` without breaking callers.
 
-Each function that invokes `git` is documented with the relevant minimum versions of `git` that affect its behavior.
+Each function that affects `git`'s behavior documents its minimum required and respected versions, where applicable.
 A "required" version is the first version that supports a given call;
 earlier versions return an error.
 A "respected" version is the first version that exhibits a particular observable behavior;

@@ -572,7 +572,7 @@ fn init(fixture: &DirRoot, options: &[&str]) {
 }
 
 fn git_cmd() -> std::process::Command {
-    let mut cmd = std::process::Command::new("git");
+    let mut cmd = askgit::GitBin::new().to_command();
 
     for key in std::env::vars_os().filter_map(|(key, _)| key.into_string().ok()) {
         // `GIT_EXEC_PATH` may be needed to locate git subcommands

@@ -2,6 +2,7 @@
 pub struct GitBin {
     isolated_env: bool,
     isolated_user: bool,
+    defaults: Option<Defaults>,
     test_author_committer: bool,
 }
 
@@ -48,6 +49,21 @@ impl GitBin {
                 .env("GIT_ATTR_NOSYSTEM", "1");
         }
 
+        if let Some(defaults) = self.defaults {
+            match defaults {
+                Defaults::V2 => {
+                    cmd.env("GIT_DEFAULT_HASH", "sha1")
+                        .env("GIT_DEFAULT_REF_FORMAT", "files")
+                        .args(["-c", "init.defaultBranch=master"]);
+                }
+                Defaults::V3 => {
+                    cmd.env("GIT_DEFAULT_HASH", "sha256")
+                        .env("GIT_DEFAULT_REF_FORMAT", "reftable")
+                        .args(["-c", "init.defaultBranch=main"]);
+                }
+            }
+        }
+
         if self.test_author_committer {
             cmd.env("GIT_AUTHOR_NAME", "Test Author")
                 .env("GIT_AUTHOR_EMAIL", "author@example.org")
@@ -72,6 +88,24 @@ impl GitBin {
         self
     }
 
+    /// Override user-configured defaults for new repositories with Git 2.x defaults.
+    ///
+    /// Replaces any previous selection of [`Self::force_defaults_v3`].
+    pub fn force_defaults_v2(&mut self) -> &mut Self {
+        self.defaults = Some(Defaults::V2);
+        self
+    }
+
+    /// Override user-configured defaults for new repositories with the planned Git 3.0 defaults.
+    ///
+    /// Replaces any previous selection of [`Self::force_defaults_v2`].
+    ///
+    /// **Required minimum Git version:** 2.45
+    pub fn force_defaults_v3(&mut self) -> &mut Self {
+        self.defaults = Some(Defaults::V3);
+        self
+    }
+
     /// *For tests:* set fixed author and committer identities to be independent of the user's Git
     /// configuration.
     ///
@@ -81,4 +115,10 @@ impl GitBin {
         self.test_author_committer = true;
         self
     }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum Defaults {
+    V2,
+    V3,
 }

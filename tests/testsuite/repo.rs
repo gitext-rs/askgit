@@ -575,14 +575,11 @@ fn git_cmd() -> std::process::Command {
     let mut cmd = askgit::GitBin::new()
         .isolated_env()
         .isolated_user()
+        .force_defaults_v2()
         .test_author_committer()
         .to_command();
 
     cmd.arg("-c").arg("core.fsmonitor=false");
-
-    // Ensure consistency across versions
-    cmd.env("GIT_DEFAULT_HASH", "sha1")
-        .env("GIT_DEFAULT_REF_FORMAT", "files");
 
     cmd
 }

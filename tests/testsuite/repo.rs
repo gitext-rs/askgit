@@ -572,44 +572,14 @@ fn init(fixture: &DirRoot, options: &[&str]) {
 }
 
 fn git_cmd() -> std::process::Command {
-    let mut cmd = std::process::Command::new("git");
-
-    for key in std::env::vars_os().filter_map(|(key, _)| key.into_string().ok()) {
-        // `GIT_EXEC_PATH` may be needed to locate git subcommands
-        if key.eq_ignore_ascii_case("GIT_EXEC_PATH") {
-            continue;
-        }
-
-        // ignore case for Windows
-        let git_prefix = "GIT_";
-        if key
-            .get(..git_prefix.len())
-            .is_some_and(|p| p.eq_ignore_ascii_case(git_prefix))
-        {
-            cmd.env_remove(key);
-        }
-    }
+    let mut cmd = askgit::GitBin::new()
+        .isolated_env()
+        .isolated_user()
+        .force_defaults_v2()
+        .test_author_committer()
+        .to_command();
 
     cmd.arg("-c").arg("core.fsmonitor=false");
-
-    // Git for Windows internally translates `/dev/null` to `NUL`
-    // (and funny that some versions reject plain `NUL`)
-    const NULL_DEVICE: &str = "/dev/null";
-    cmd.arg("-c")
-        .arg(format!("core.attributesFile={NULL_DEVICE}"));
-
-    cmd.env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_ATTR_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", NULL_DEVICE);
-
-    cmd.env("GIT_AUTHOR_NAME", "Test Author")
-        .env("GIT_AUTHOR_EMAIL", "author@example.org")
-        .env("GIT_COMMITTER_NAME", "Test Committer")
-        .env("GIT_COMMITTER_EMAIL", "committer@example.org");
-
-    // Ensure consistency across versions
-    cmd.env("GIT_DEFAULT_HASH", "sha1")
-        .env("GIT_DEFAULT_REF_FORMAT", "files");
 
     cmd
 }

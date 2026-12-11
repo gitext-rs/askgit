@@ -1,6 +1,7 @@
 #[derive(Clone, Debug, Default)]
 pub struct GitBin {
     isolated_env: bool,
+    test_author_committer: bool,
 }
 
 impl GitBin {
@@ -33,6 +34,13 @@ impl GitBin {
             }
         }
 
+        if self.test_author_committer {
+            cmd.env("GIT_AUTHOR_NAME", "Test Author")
+                .env("GIT_AUTHOR_EMAIL", "author@example.org")
+                .env("GIT_COMMITTER_NAME", "Test Committer")
+                .env("GIT_COMMITTER_EMAIL", "committer@example.org");
+        }
+
         cmd
     }
 
@@ -41,6 +49,16 @@ impl GitBin {
     /// Preserves `GIT_EXEC_PATH` so Git can find its subcommands.
     pub fn isolated_env(&mut self) -> &mut Self {
         self.isolated_env = true;
+        self
+    }
+
+    /// *For tests:* set fixed author and committer identities to be independent of the user's Git
+    /// configuration.
+    ///
+    /// This is particularly helpful for CI environments where they may not be set at all,
+    /// causing tests to pass locally but fail in CI.
+    pub fn test_author_committer(&mut self) -> &mut Self {
+        self.test_author_committer = true;
         self
     }
 }

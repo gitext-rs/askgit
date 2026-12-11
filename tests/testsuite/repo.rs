@@ -572,7 +572,10 @@ fn init(fixture: &DirRoot, options: &[&str]) {
 }
 
 fn git_cmd() -> std::process::Command {
-    let mut cmd = askgit::GitBin::new().isolated_env().to_command();
+    let mut cmd = askgit::GitBin::new()
+        .isolated_env()
+        .test_author_committer()
+        .to_command();
 
     cmd.arg("-c").arg("core.fsmonitor=false");
 
@@ -585,11 +588,6 @@ fn git_cmd() -> std::process::Command {
     cmd.env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_ATTR_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", NULL_DEVICE);
-
-    cmd.env("GIT_AUTHOR_NAME", "Test Author")
-        .env("GIT_AUTHOR_EMAIL", "author@example.org")
-        .env("GIT_COMMITTER_NAME", "Test Committer")
-        .env("GIT_COMMITTER_EMAIL", "committer@example.org");
 
     // Ensure consistency across versions
     cmd.env("GIT_DEFAULT_HASH", "sha1")

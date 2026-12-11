@@ -574,20 +574,11 @@ fn init(fixture: &DirRoot, options: &[&str]) {
 fn git_cmd() -> std::process::Command {
     let mut cmd = askgit::GitBin::new()
         .isolated_env()
+        .isolated_user()
         .test_author_committer()
         .to_command();
 
     cmd.arg("-c").arg("core.fsmonitor=false");
-
-    // Git for Windows internally translates `/dev/null` to `NUL`
-    // (and funny that some versions reject plain `NUL`)
-    const NULL_DEVICE: &str = "/dev/null";
-    cmd.arg("-c")
-        .arg(format!("core.attributesFile={NULL_DEVICE}"));
-
-    cmd.env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_ATTR_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", NULL_DEVICE);
 
     // Ensure consistency across versions
     cmd.env("GIT_DEFAULT_HASH", "sha1")

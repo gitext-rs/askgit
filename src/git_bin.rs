@@ -1,6 +1,7 @@
 #[derive(Clone, Debug, Default)]
 pub struct GitBin {
     isolated_env: bool,
+    isolated_user: bool,
     test_author_committer: bool,
 }
 
@@ -34,6 +35,19 @@ impl GitBin {
             }
         }
 
+        if self.isolated_user {
+            // Git for Windows translates `/dev/null` to `NUL`.
+            // Some versions reject `NUL` when passed directly.
+            const NULL_DEVICE: &str = "/dev/null";
+            cmd.arg("-c")
+                .arg(format!("core.attributesFile={NULL_DEVICE}"));
+            cmd.env("HOME", NULL_DEVICE)
+                .env("XDG_CONFIG_HOME", NULL_DEVICE)
+                .env("GIT_CONFIG_GLOBAL", NULL_DEVICE)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_ATTR_NOSYSTEM", "1");
+        }
+
         if self.test_author_committer {
             cmd.env("GIT_AUTHOR_NAME", "Test Author")
                 .env("GIT_AUTHOR_EMAIL", "author@example.org")
@@ -49,6 +63,12 @@ impl GitBin {
     /// Preserves `GIT_EXEC_PATH` so Git can find its subcommands.
     pub fn isolated_env(&mut self) -> &mut Self {
         self.isolated_env = true;
+        self
+    }
+
+    /// Isolate the `git` process from user and system configuration and attributes.
+    pub fn isolated_user(&mut self) -> &mut Self {
+        self.isolated_user = true;
         self
     }
 

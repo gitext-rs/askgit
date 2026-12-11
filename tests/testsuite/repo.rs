@@ -572,23 +572,7 @@ fn init(fixture: &DirRoot, options: &[&str]) {
 }
 
 fn git_cmd() -> std::process::Command {
-    let mut cmd = askgit::GitBin::new().to_command();
-
-    for key in std::env::vars_os().filter_map(|(key, _)| key.into_string().ok()) {
-        // `GIT_EXEC_PATH` may be needed to locate git subcommands
-        if key.eq_ignore_ascii_case("GIT_EXEC_PATH") {
-            continue;
-        }
-
-        // ignore case for Windows
-        let git_prefix = "GIT_";
-        if key
-            .get(..git_prefix.len())
-            .is_some_and(|p| p.eq_ignore_ascii_case(git_prefix))
-        {
-            cmd.env_remove(key);
-        }
-    }
+    let mut cmd = askgit::GitBin::new().isolated_env().to_command();
 
     cmd.arg("-c").arg("core.fsmonitor=false");
 
